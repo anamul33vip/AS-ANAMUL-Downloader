@@ -1,0 +1,6 @@
+{
+  "appId": "com.asanamul.downloader",
+  "appName": "AS ANAMUL Downloader",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

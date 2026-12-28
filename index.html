@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AS ANAMUL Downloader</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root {
+      --bg: #010205;
+      --surface: rgba(7, 13, 28, 0.88);
+      --line: rgba(0, 240, 255, 0.28);
+      --green: #00ff9d;
+      --cyan: #00e5ff;
+      --blue: #3b82f6;
+      --purple: #b04cff;
+      --red: #ff2e63;
+      --text: #f3fffc;
+      --muted: #8ea5b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: "JetBrains Mono", Consolas, system-ui, sans-serif;
+      color: var(--text); min-height: 100vh; overflow-x: hidden;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(0, 229, 255, 0.18), transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(176, 76, 255, 0.18), transparent 42%),
+        radial-gradient(circle at 50% 95%, rgba(0, 255, 157, 0.14), transparent 46%),
+        var(--bg);
+    }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.055) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    #matrix { position: fixed; inset: 0; z-index: 0; opacity: 0.12; pointer-events: none; }
+
+    /* Premium Splash Screen with User Logo + RGB Aura */
+    #boot {
+      position: fixed; inset: 0; z-index: 9999; background: #000104;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      padding: 24px; transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #boot.hide { opacity: 0; visibility: hidden; }
+    .splash-wrap {
+      position: relative; width: 168px; height: 168px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 22px;
+    }
+    .splash-aura {
+      position: absolute; inset: -6px; border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--green), var(--cyan), var(--blue), var(--purple), var(--red), var(--green));
+      animation: spinAura 2.6s linear infinite;
+      filter: blur(2px);
+      box-shadow: 0 0 42px rgba(0, 229, 255, 0.45), 0 0 64px rgba(176, 76, 255, 0.32);
+    }
+    .splash-logo {
+      position: relative; z-index: 2; width: 156px; height: 156px;
+      border-radius: 50%; object-fit: cover; border: 3px solid #040914;
+      background: #02050c;
+      animation: logoPop 0.9s ease-out both, logoFloat 2.8s ease-in-out infinite;
+    }
+    @keyframes spinAura { to { transform: rotate(360deg); } }
+    @keyframes logoPop { 0% { transform: scale(0.55); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes logoFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+    .boot-panel {
+      width: min(540px, 100%); border-radius: 16px; padding: 20px; position: relative; z-index: 1;
+      background: rgba(4, 10, 20, 0.95);
+      box-shadow: 0 0 38px rgba(0, 229, 255, 0.18);
+    }
+    .boot-panel::before {
+      content: ""; position: absolute; inset: 0; border-radius: 16px; padding: 2px;
+      background: linear-gradient(90deg, var(--green), var(--cyan), var(--blue), var(--purple), var(--green));
+      background-size: 260% 260%; animation: rgb 3.6s linear infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+    }
+    .boot-head { display: flex; justify-content: space-between; color: var(--green); font-weight: 800; font-size: 0.9rem; margin-bottom: 10px; }
+    .boot-lines { height: 92px; font-size: 0.78rem; color: #99f6e4; white-space: pre-wrap; overflow: hidden; margin-bottom: 12px; }
+    .bar-wrap { height: 9px; border-radius: 99px; background: #051817; border: 1px solid rgba(0,255,157,0.4); overflow: hidden; }
+    .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--cyan), var(--purple)); }
+
+    .wrap { position: relative; z-index: 2; width: min(980px, 94%); margin: 0 auto; padding: 18px 0 110px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+      padding: 12px 18px; backdrop-filter: blur(18px); margin-bottom: 16px;
+      box-shadow: 0 12px 34px rgba(0,0,0,0.55);
+    }
+    .brand-box { display: flex; align-items: center; gap: 12px; }
+    .brand-avatar-wrap {
+      position: relative; width: 46px; height: 46px; border-radius: 50%; padding: 2px;
+      background: linear-gradient(135deg, var(--green), var(--cyan), var(--purple), var(--red));
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    }
+    .brand-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; background: #02050c; }
+    .logo {
+      font-weight: 900; font-size: 1.08rem; letter-spacing: 0.7px;
+      background: linear-gradient(90deg, var(--green), var(--cyan), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .pill { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--cyan); }
+    .led { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line);
+      background: rgba(7, 13, 28, 0.78); color: var(--muted); font-family: inherit;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { color: var(--text); border-color: var(--cyan); background: rgba(0,229,255,0.18); box-shadow: 0 0 16px rgba(0,229,255,0.25); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+      padding: 20px; margin-bottom: 16px; backdrop-filter: blur(18px);
+      box-shadow: 0 16px 38px rgba(0,0,0,0.55);
+    }
+    .card h2 { font-size: 0.9rem; color: var(--cyan); letter-spacing: 1.4px; margin-bottom: 14px; }
+
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .badge { font-size: 0.72rem; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(0,255,157,0.35); color: var(--green); background: rgba(0,255,157,0.08); }
+
+    .row { display: flex; gap: 10px; margin-bottom: 14px; }
+    input, textarea {
+      flex: 1; padding: 13px 15px; border-radius: 10px; border: 1px solid rgba(0,229,255,0.42);
+      background: rgba(1, 5, 12, 0.94); color: var(--green); font-family: inherit; font-size: 0.9rem; outline: none;
+    }
+    textarea { width: 100%; min-height: 82px; resize: vertical; margin-bottom: 10px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    select { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: #030914; color: var(--text); font-family: inherit; font-weight: 700; }
+
+    .btn {
+      position: relative; display: inline-flex; align-items: center; justify-content: center;
+      padding: 12px 18px; border-radius: 10px; border: none; background: transparent;
+      color: var(--text); font-family: inherit; font-size: 0.84rem; font-weight: 800; cursor: pointer; z-index: 1;
+    }
+    .btn::before {
+      content: ""; position: absolute; inset: 0; border-radius: 10px; padding: 2px;
+      background: linear-gradient(90deg, var(--green), var(--cyan), var(--blue), var(--purple), var(--red), var(--green));
+      background-size: 260% 260%; animation: rgb 3.2s linear infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude; z-index: -1;
+    }
+    .btn::after { content: ""; position: absolute; inset: 2px; border-radius: 8px; background: rgba(5, 11, 22, 0.95); z-index: -1; }
+    .btn:hover, .btn:active { box-shadow: 0 0 24px rgba(0,229,255,0.45), 0 0 36px rgba(176,76,255,0.3); transform: translateY(-1px); }
+    @keyframes rgb { 0% { background-position: 0% 50%; } 100% { background-position: 260% 50%; } }
+    .btn-sm { padding: 7px 12px; font-size: 0.74rem; }
+
+    #previewBox {
+      display: none; flex-direction: column; gap: 12px;
+      padding: 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(2, 7, 16, 0.88); margin-bottom: 14px;
+    }
+    #previewBox.show { display: flex; }
+    .preview-media { width: 100%; max-height: 280px; border-radius: 10px; border: 1px solid var(--cyan); background: #000; object-fit: cover; }
+    #videoPreview { display: none; width: 100%; max-height: 280px; border-radius: 10px; border: 1px solid var(--green); background: #000; }
+    #videoPreview.active { display: block; }
+
+    .dir-box { font-size: 0.8rem; color: var(--muted); padding: 10px 14px; border-left: 3px solid var(--purple); background: rgba(0,0,0,0.45); border-radius: 6px; margin-bottom: 14px; word-break: break-all; }
+    .console { background: #010307; border: 1px solid rgba(0,255,157,0.28); border-radius: 10px; padding: 14px; min-height: 125px; max-height: 220px; overflow-y: auto; font-size: 0.8rem; }
+    .err { color: var(--red); } .ok { color: var(--green); } .info { color: var(--cyan); }
+    .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.82rem; }
+
+    /* Floating RGB Telegram Button with Official Telegram SVG */
+    .tg-float {
+      position: fixed; right: 18px; bottom: 18px; z-index: 900;
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 10px 16px 10px 11px; border-radius: 999px;
+      text-decoration: none; color: #ffffff; font-weight: 800; font-size: 0.84rem;
+      background: rgba(5, 12, 24, 0.94);
+      animation: tgFloat 2.8s ease-in-out infinite, tgGlow 3.2s linear infinite;
+      box-shadow: 0 10px 28px rgba(0, 136, 204, 0.45), 0 0 26px rgba(176, 76, 255, 0.35);
+    }
+    .tg-float::before {
+      content: ""; position: absolute; inset: 0; border-radius: 999px; padding: 2px;
+      background: linear-gradient(90deg, #2AABEE, var(--green), var(--purple), #2AABEE);
+      background-size: 260% 260%; animation: rgb 3.2s linear infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+    }
+    .tg-icon-badge {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #37AEE2, #1E96C8);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 14px rgba(42, 171, 238, 0.7);
+    }
+    @keyframes tgFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes tgGlow {
+      0%,100% { box-shadow: 0 10px 26px rgba(42, 171, 238, 0.48); }
+      50% { box-shadow: 0 12px 34px rgba(176, 76, 255, 0.55); }
+    }
+
+    @media (max-width: 720px) {
+      .row { flex-direction: column; align-items: stretch; }
+      .grid3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <canvas id="matrix"></canvas>
+
+  <!-- Splash Entry with User Logo -->
+  <div id="boot">
+    <div class="splash-wrap">
+      <div class="splash-aura"></div>
+      <img class="splash-logo" src="logo.png" alt="AS ANAMUL Downloader" />
+    </div>
+    <div class="boot-panel">
+      <div class="boot-head"><span>// AS_ANAMUL_RGB_CORE</span><span id="pct">0%</span></div>
+      <div class="boot-lines" id="bootLines"></div>
+      <div class="bar-wrap"><div class="bar" id="bar"></div></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div class="brand-box">
+        <div class="brand-avatar-wrap">
+          <img class="brand-avatar" src="logo.png" alt="Logo" />
+        </div>
+        <div class="logo">[ AS ANAMUL DOWNLOADER ]</div>
+      </div>
+      <div class="pill">
+        <span class="led"></span><span>RGB-CORE</span>
+        <button id="sfxBtn" class="btn btn-sm" type="button">SFX: ON</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-t="pExtract" type="button">EXTRACTOR</button>
+      <button class="tab" data-t="pHist" type="button">HISTORY</button>
+      <button class="tab" data-t="pApi" type="button">MIRRORS / API</button>
+    </div>
+
+    <section id="pExtract" class="panel active">
+      <div class="card">
+        <h2>> UNIVERSAL MEDIA ENGINE // RGB FAILOVER</h2>
+        <div class="badges">
+          <span class="badge">YouTube Video & MP3</span>
+          <span class="badge">TikTok Audio & No-WM</span>
+          <span class="badge">FB / IG / X</span>
+          <span class="badge">Picture / Cover</span>
+          <span class="badge">Auto-Failover</span>
+        </div>
+
+        <div class="row">
+          <input id="url" type="url" placeholder="যেকোনো ভিডিও, অডিও বা ছবির লিংক পেস্ট করুন..." />
+          <button id="paste" class="btn" type="button">PASTE</button>
+          <button id="previewBtn" class="btn" type="button">VIDEO PREVIEW</button>
+        </div>
+
+        <div id="previewBox">
+          <img id="thumb" class="preview-media" src="" alt="Thumbnail" />
+          <video id="videoPreview" controls playsinline preload="metadata"></video>
+          <div>
+            <div id="title" style="font-weight:800;margin-bottom:4px;">Title</div>
+            <div id="meta" style="font-size:0.78rem;color:var(--muted);">Meta</div>
+          </div>
+        </div>
+
+        <div class="grid3">
+          <select id="mode">
+            <option value="video">MODE: VIDEO (MP4)</option>
+            <option value="audio">MODE: AUDIO (MP3)</option>
+            <option value="picture">MODE: PICTURE (JPG/PNG)</option>
+          </select>
+          <select id="quality">
+            <option value="2160">4K ULTRA HD</option>
+            <option value="1080" selected>1080p FULL HD</option>
+            <option value="720">720p HD</option>
+            <option value="320">AUDIO 320 kbps</option>
+          </select>
+          <button id="folder" class="btn" type="button">CHOOSE FOLDER</button>
+        </div>
+
+        <div class="dir-box" id="dirInfo">[DIR] নির্বাচিত ফোল্ডার: ডিফল্ট Downloads</div>
+        <button id="dl" class="btn" style="width:100%;" type="button">>> AUTO-BYPASS DOWNLOAD</button>
+      </div>
+
+      <div class="card">
+        <h2>> LIVE_CONSOLE</h2>
+        <div class="console" id="log"><div class="info">[SYS] RGB Failover engine ready. Paste link for preview or download.</div></div>
+      </div>
+    </section>
+
+    <section id="pHist" class="panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;">> DOWNLOAD_HISTORY</h2>
+          <button id="clearHist" class="btn btn-sm" type="button">CLEAR</button>
+        </div>
+        <div id="histList"></div>
+      </div>
+    </section>
+
+    <section id="pApi" class="panel">
+      <div class="card">
+        <h2>> BACKEND API MIRRORS</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;">
+          একাধিক সার্ভার লিংক দিলে প্রথমটি ফেল করলে পরবর্তী মিরর দিয়ে অটোমেটিক চেষ্টা করবে।
+        </p>
+        <textarea id="apiMirrors" placeholder="https://mirror1.example.com&#10;https://mirror2.example.com"></textarea>
+        <button id="saveApi" class="btn" type="button">SAVE MIRRORS</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Telegram Button -->
+  <a class="tg-float" href="https://t.me/crackffpanel12" target="_blank" rel="noopener noreferrer" aria-label="Join Telegram">
+    <span class="tg-icon-badge">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M21.944 4.507a1.5 1.5 0 0 0-1.64-.247L2.88 11.18a1.5 1.5 0 0 0 .14 2.823l4.135 1.29 1.61 5.03a1.5 1.5 0 0 0 2.55.557l2.337-2.435 4.38 3.235a1.5 1.5 0 0 0 2.368-.904l2.49-13.437a1.5 1.5 0 0 0-.946-1.824ZM9.13 14.54l8.86-6.98-6.77 8.43-.34 3.09-1.75-4.54Z" fill="#fff"/>
+      </svg>
+    </span>
+    <span>Telegram</span>
+  </a>
+
+  <script>
+    const c = document.getElementById("matrix"), ctx = c.getContext("2d");
+    const fit = () => { c.width = innerWidth; c.height = innerHeight; };
+    fit(); addEventListener("resize", fit);
+    const glyphs = "01AS_ANAMUL#$%"; const fs = 14;
+    let drops = Array(Math.floor(c.width / fs)).fill(1);
+    setInterval(() => {
+      ctx.fillStyle = "rgba(1,2,5,0.08)"; ctx.fillRect(0,0,c.width,c.height);
+      ctx.fillStyle = "#00ff9d"; ctx.font = fs + "px monospace";
+      drops.forEach((y,i) => {
+        ctx.fillText(glyphs[Math.floor(Math.random()*glyphs.length)], i*fs, y*fs);
+        if (y*fs > c.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      });
+    }, 45);
+
+    let sfx = true, ac = null;
+    const beep = (f, d=0.06, t="square", v=0.05, s=null) => {
+      if (!sfx) return;
+      try {
+        if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state === "suspended") ac.resume();
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, ac.currentTime);
+        if (s) o.frequency.exponentialRampToValueAtTime(s, ac.currentTime + d);
+        g.gain.setValueAtTime(v, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d);
+        o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+      } catch {}
+    };
+    const SFX = {
+      click: () => beep(920, 0.05, "square", 0.05, 500),
+      type: () => beep(600 + Math.random()*240, 0.02, "triangle", 0.025),
+      scan: () => { beep(430, 0.08, "sawtooth", 0.05, 960); setTimeout(()=>beep(960, 0.1, "square", 0.05, 1300), 90); },
+      ok: () => { beep(620, 0.07); setTimeout(()=>beep(920, 0.1), 80); setTimeout(()=>beep(1260, 0.13, "triangle"), 165); },
+      err: () => { beep(220, 0.13, "sawtooth", 0.07, 110); setTimeout(()=>beep(155, 0.15, "sawtooth", 0.07, 85), 140); }
+    };
+    document.getElementById("sfxBtn").onclick = e => { sfx = !sfx; e.target.textContent = sfx ? "SFX: ON" : "SFX: OFF"; if (sfx) SFX.click(); };
+
+    const lines = ["> Loading AS ANAMUL Emblem...", "> RGB Aura Synced [OK]", "> Failover Engine Online."];
+    let p = 0, li = 0;
+    const bt = setInterval(() => {
+      p = Math.min(100, p + Math.floor(Math.random()*14)+9);
+      document.getElementById("bar").style.width = p + "%";
+      document.getElementById("pct").textContent = p + "%";
+      if (li < lines.length && p >= (li+1)*30) document.getElementById("bootLines").textContent += lines[li++] + "\n";
+      if (p >= 100) { clearInterval(bt); setTimeout(()=>document.getElementById("boot").classList.add("hide"), 320); }
+    }, 90);
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        SFX.click();
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.t).classList.add("active");
+      };
+    });
+
+    const out = (m, c="") => {
+      const d = document.createElement("div"); if (c) d.className = c;
+      d.textContent = `[${new Date().toLocaleTimeString()}] ${m}`;
+      const el = document.getElementById("log"); el.appendChild(d); el.scrollTop = el.scrollHeight;
+    };
+
+    const getMirrors = () => {
+      const raw = localStorage.getItem("anamul_mirrors") || "";
+      const list = raw.split(/[
+,]+/).map(s => s.trim().replace(/\/$/, "")).filter(Boolean);
+      if (!list.includes("")) list.unshift("");
+      return list;
+    };
+    document.getElementById("apiMirrors").value = localStorage.getItem("anamul_mirrors") || "";
+    document.getElementById("saveApi").onclick = () => {
+      SFX.ok();
+      localStorage.setItem("anamul_mirrors", document.getElementById("apiMirrors").value.trim());
+      out("Mirrors saved for auto-failover.", "ok");
+    };
+
+    async function fetchWithFailover(path, payload, isBlob=false) {
+      const mirrors = getMirrors();
+      let lastErr = null;
+      for (const base of mirrors) {
+        const endpoint = `${base}${path}`;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            out(`Trying ${endpoint} (attempt ${attempt})...`, "info");
+            const r = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (!r.ok) {
+              const txt = await r.text().catch(() => "");
+              throw new Error(`HTTP ${r.status} ${txt.slice(0, 80)}`);
+            }
+            return isBlob ? { blob: await r.blob(), strategy: r.headers.get("X-Fallback-Strategy") || "default" } : await r.json();
+          } catch (e) {
+            lastErr = e;
+            await new Promise(res => setTimeout(res, 350));
+          }
+        }
+      }
+      throw lastErr || new Error("All mirrors failed");
+    }
+
+    const renderHist = () => {
+      const arr = JSON.parse(localStorage.getItem("anamul_hist") || "[]");
+      const el = document.getElementById("histList");
+      if (!arr.length) { el.innerHTML = "<p style='color:var(--muted);font-size:0.82rem;'>কোনো হিস্ট্রি নেই।</p>"; return; }
+      el.innerHTML = arr.map(x => `<div class="hist-item"><div><strong>${x.title}</strong><br><span style="color:var(--muted);font-size:0.74rem;">${x.mode.toUpperCase()} • ${x.time}</span></div><span class="badge">${x.ext}</span></div>`).join("");
+    };
+    const addHist = (item) => {
+      const arr = JSON.parse(localStorage.getItem("anamul_hist") || "[]");
+      arr.unshift(item); localStorage.setItem("anamul_hist", JSON.stringify(arr.slice(0, 30))); renderHist();
+    };
+    document.getElementById("clearHist").onclick = () => { SFX.click(); localStorage.removeItem("anamul_hist"); renderHist(); };
+    renderHist();
+
+    let dir = null;
+    document.getElementById("folder").onclick = async () => {
+      SFX.click();
+      if ("showDirectoryPicker" in window) {
+        try {
+          dir = await window.showDirectoryPicker({ mode: "readwrite" });
+          document.getElementById("dirInfo").textContent = `[DIR] নির্বাচিত ফোল্ডার: /${dir.name}/`;
+          out(`Folder locked: /${dir.name}/`, "ok"); SFX.ok();
+        } catch { out("Folder picker cancelled.", "info"); }
+      } else out("Using default Downloads folder.", "info");
+    };
+
+    let lastTitle = "media";
+    async function loadVideoPreview() {
+      const u = document.getElementById("url").value.trim();
+      if (!/^https?:\/\/.+/.test(u)) return;
+      SFX.scan();
+      try {
+        const d = await fetchWithFailover("/api/info", { url: u }, false);
+        lastTitle = d.title || "media";
+        document.getElementById("title").textContent = d.title;
+        document.getElementById("meta").textContent = `${d.extractor} • ${d.uploader} • ${d.duration || 0}s • via ${d.strategy || "auto"}`;
+        const thumb = document.getElementById("thumb");
+        const vid = document.getElementById("videoPreview");
+        thumb.src = d.thumbnail || "";
+        if (d.preview_url) {
+          vid.src = d.preview_url; vid.classList.add("active"); thumb.style.display = "none";
+        } else {
+          vid.classList.remove("active"); thumb.style.display = "block";
+        }
+        document.getElementById("previewBox").classList.add("show");
+        out(`Preview loaded: ${d.title}`, "ok"); SFX.ok();
+      } catch (e) { out(`Preview failed across all mirrors: ${e.message}`, "err"); SFX.err(); }
+    }
+    document.getElementById("previewBtn").onclick = loadVideoPreview;
+    document.getElementById("url").addEventListener("input", () => SFX.type());
+    document.getElementById("url").addEventListener("paste", () => setTimeout(loadVideoPreview, 200));
+    document.getElementById("paste").onclick = async () => {
+      SFX.click();
+      try { document.getElementById("url").value = (await navigator.clipboard.readText()).trim(); loadVideoPreview(); }
+      catch { out("Clipboard blocked. Paste manually.", "err"); SFX.err(); }
+    };
+
+    document.getElementById("dl").onclick = async () => {
+      const u = document.getElementById("url").value.trim();
+      const mode = document.getElementById("mode").value;
+      const quality = document.getElementById("quality").value;
+      if (!/^https?:\/\/.+/.test(u)) { out("Invalid URL.", "err"); SFX.err(); return; }
+      SFX.scan();
+      try {
+        const { blob, strategy } = await fetchWithFailover("/api/download", { url: u, format: mode, quality }, true);
+        const ext = mode === "audio" ? "mp3" : mode === "picture" ? "jpg" : "mp4";
+        const name = `AS_ANAMUL_${Date.now()}.${ext}`;
+        if (dir) {
+          const fh = await dir.getFileHandle(name, { create: true });
+          const w = await fh.createWritable(); await w.write(blob); await w.close();
+          out(`Saved to /${dir.name}/${name} (${strategy})`, "ok");
+        } else {
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+          URL.revokeObjectURL(a.href);
+          out(`Downloaded: ${name} (${strategy})`, "ok");
+        }
+        addHist({ title: lastTitle, mode, ext: ext.toUpperCase(), time: new Date().toLocaleTimeString() });
+        SFX.ok();
+      } catch (e) { out(`Download failed after auto-failover: ${e.message}`, "err"); SFX.err(); }
+    };
+  </script>
+</body>
+</html>
